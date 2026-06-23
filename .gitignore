@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# temp data
+/temp_data/
+*.zip
+# local test scripts
+/scratch/
+test_*.js
+convert_*.vbs
