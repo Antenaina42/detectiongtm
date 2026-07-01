@@ -39,19 +39,19 @@ export async function GET(req: NextRequest) {
     let gadsColIndex = 7;
     let signalColIndex = 8;
     let phoneColIndex = 4; // default column D (4)
+    let otherPhonesColIndex = -1; // default to -1 (not found)
 
     headerRow.eachCell((cell, colNumber) => {
       const val = cell.value?.toString().toLowerCase() || '';
       if (val.includes('gtm')) {
         gtmColIndex = colNumber;
-      }
-      if (val.includes('google ads') || val.includes('googleads') || val.includes('ads')) {
+      } else if (val.includes('google ads') || val.includes('googleads') || val.includes('ads')) {
         gadsColIndex = colNumber;
-      }
-      if (val.includes('signal') || val.includes('balise') || val.includes('status')) {
+      } else if (val.includes('signal') || val.includes('balise') || val.includes('status')) {
         signalColIndex = colNumber;
-      }
-      if (val.includes('phone') || val.includes('teleph') || val.includes('tél') || val.includes('tel')) {
+      } else if (val.includes('autre') || val.includes('other')) {
+        otherPhonesColIndex = colNumber;
+      } else if (val.includes('phone') || val.includes('teleph') || val.includes('tél') || val.includes('tel')) {
         phoneColIndex = colNumber;
       }
     });
@@ -60,6 +60,9 @@ export async function GET(req: NextRequest) {
     worksheet.getRow(1).getCell(gtmColIndex).value = 'GTM';
     worksheet.getRow(1).getCell(gadsColIndex).value = 'Google Ads';
     worksheet.getRow(1).getCell(signalColIndex).value = 'Signal';
+    if (otherPhonesColIndex !== -1) {
+      worksheet.getRow(1).getCell(otherPhonesColIndex).value = 'Autres numéros';
+    }
 
     // Populate values from results
     task.results.forEach(result => {
@@ -68,6 +71,11 @@ export async function GET(req: NextRequest) {
       // Write formatted phone number from task results
       const phoneCell = row.getCell(phoneColIndex);
       phoneCell.value = result.phone;
+
+      if (otherPhonesColIndex !== -1) {
+        const otherCell = row.getCell(otherPhonesColIndex);
+        otherCell.value = result.otherPhones;
+      }
 
       if (result.status !== 'pending') {
         const gtmCell = row.getCell(gtmColIndex);

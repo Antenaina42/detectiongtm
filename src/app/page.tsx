@@ -7,6 +7,7 @@ interface TaskResult {
   company: string;
   url: string;
   phone: string;
+  otherPhones: string;
   gtm: string;
   gads: string;
   signal: 'Balise détectée' | 'Organic';
@@ -220,7 +221,9 @@ export default function Home() {
     ? task.results.filter(r => {
         const matchesSearch = 
           r.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          r.url.toLowerCase().includes(searchQuery.toLowerCase());
+          r.url.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          r.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (r.otherPhones && r.otherPhones.toLowerCase().includes(searchQuery.toLowerCase()));
 
         if (filterStatus === 'all') return matchesSearch;
         if (filterStatus === 'detected') return matchesSearch && r.signal === 'Balise détectée';
@@ -451,6 +454,7 @@ export default function Home() {
                         <th>Société</th>
                         <th>URL</th>
                         <th>Téléphone</th>
+                        <th>Autres numéros</th>
                         <th>GTM</th>
                         <th>Google Ads</th>
                         <th>Signal</th>
@@ -478,6 +482,9 @@ export default function Home() {
                           </td>
                           <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                             {item.phone || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Absent</span>}
+                          </td>
+                          <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                            {item.otherPhones || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>Absent</span>}
                           </td>
                           <td>
                             {item.status === 'pending' ? (

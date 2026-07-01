@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import ExcelJS from 'exceljs';
-import { saveTask, Task, TaskResult, getUploadPath, formatPhoneNumber } from '@/lib/taskManager';
+import { saveTask, Task, TaskResult, getUploadPath, formatPhoneNumber, formatOtherPhones } from '@/lib/taskManager';
 
 export async function POST(req: NextRequest) {
   try {
@@ -48,16 +48,17 @@ export async function POST(req: NextRequest) {
     let urlColIndex = 3; // default column C (1-indexed is 3)
     let companyColIndex = 1; // default column A (1-indexed is 1)
     let phoneColIndex = 4; // default column D (1-indexed is 4)
+    let otherPhonesColIndex = -1; // default to -1 (not found)
 
     headerRow.eachCell((cell, colNumber) => {
       const value = cell.value?.toString().toLowerCase() || '';
       if (value.includes('url')) {
         urlColIndex = colNumber;
-      }
-      if (value.includes('societ') || value.includes('sociét') || value.includes('company') || value.includes('entreprise')) {
+      } else if (value.includes('societ') || value.includes('sociét') || value.includes('company') || value.includes('entreprise')) {
         companyColIndex = colNumber;
-      }
-      if (value.includes('phone') || value.includes('teleph') || value.includes('tél') || value.includes('tel')) {
+      } else if (value.includes('autre') || value.includes('other')) {
+        otherPhonesColIndex = colNumber;
+      } else if (value.includes('phone') || value.includes('teleph') || value.includes('tél') || value.includes('tel')) {
         phoneColIndex = colNumber;
       }
     });
@@ -72,6 +73,11 @@ export async function POST(req: NextRequest) {
       const urlValue = row.getCell(urlColIndex).value as any;
       const companyValue = row.getCell(companyColIndex).value as any;
       const phoneValue = row.getCell(phoneColIndex).value as any;
+      
+      let otherPhonesValue: any = null;
+      if (otherPhonesColIndex !== -1) {
+        otherPhonesValue = row.getCell(otherPhonesColIndex).value;
+      }
 
       // Extract URL string (excel cells can have Hyperlink objects)
       let url = '';
@@ -99,9 +105,15 @@ export async function POST(req: NextRequest) {
         phone = phoneValue.toString().trim();
       }
 
+      let otherPhones = '';
+      if (otherPhonesValue) {
+        otherPhones = otherPhonesValue.toString().trim();
+      }
+
       url = url.trim();
       company = company.trim();
       phone = formatPhoneNumber(phone);
+      otherPhones = formatOtherPhones(otherPhones);
 
       // Only count rows that have a URL or company, but we must process them if there is a URL
       if (url || company) {
@@ -111,6 +123,7 @@ export async function POST(req: NextRequest) {
           company: company || `Ligne ${rowNumber}`,
           url: url,
           phone: phone,
+          otherPhones: otherPhones,
           gtm: 'Absent',
           gads: 'Absent',
           signal: 'Organic',
